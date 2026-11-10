@@ -21,18 +21,30 @@ Vscann hem interaktif menü hem de CLI (Komut Satırı) desteği sunar.
 | Log Ayarları (Log Settings) | Tarama Ayarları (Scan Settings) | Log Ayarları (Log Settings) |
 | :---: | :---: | :---: |
 | <img src="./assets/taramaayarları.png" width="350">|<img src="./assets/port_taraması.png" width="350"> | <img src="./assets/logayarları.png" width="350"> |
+```
 # Otomatik hedef tespiti ve standart tarama
-python3 Vscann.py 192hread sayısı
-python3 Vscann.py 192.168.1.5 -p 20-443 -T 500
+python3 Vscann.py [IP]
+```
 
+```
+# thread sayısı
+python3 Vscann.py [IP] -p 20-443 -T 500
+```
+
+```
 # Belirli portlar ve JSON çıktı
-python3 Vscann.py 127.0.0.1 -p 22,80,443 --json output.json
+python3 Vscann.py [IP] -p 22,80,443 --json output.json
+```
 
+```
 # UDP taraması ve detaylı (verbose) rapor (Root yetkisi gerekir)
 sudo python3 Vscann.py 192.168.1.10 --udp --verbose
+```
 
+```
 # Ağ taraması (CIDR tespiti)
 python3 Vscann.py 192.168.1.0/24
+```
 
 ### Önemli Parametreler
 
