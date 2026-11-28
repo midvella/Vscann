@@ -14,7 +14,7 @@ def load_config():
     from settings.set_loging import write_log
     write_log("[~] 'load_config()' fonksiyonu çalıştırıldı [set_lang.py]", level="FUNC")
     data = cm.load()
-    if "lang" not in data:
+    if data.get("lang") not in ("tr", "en"):
         data["lang"] = DEFAULT_LANG
         cm.save({"lang": DEFAULT_LANG})
     return data

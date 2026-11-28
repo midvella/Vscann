@@ -114,7 +114,7 @@ def load_config():
     write_log("[~] 'load_config()' fonksiyonu çalıştırıldı [set_themes.py]", level="FUNC")
     """Config dosyasını oku, yoksa oluştur"""
     data = cm.load()
-    if "theme" not in data:
+    if not isinstance(data.get("theme"), str) or data["theme"] not in temalar:
         data["theme"] = DEFAULT_THEME
         cm.save({"theme": DEFAULT_THEME})
         write_log("[#] 'config.json' dosyası oluşturuldu", level="EXEC")

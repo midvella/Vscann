@@ -1,3 +1,4 @@
+from func.runtime import clear_screen
 from settings.set_loging import write_log
 from settings import set_loging as log_f
 from settings import set_themes as clr
@@ -26,12 +27,12 @@ def AYAR_SECİM(secim):
       else:
           print(f"{clr.k}[!] {get_string('invalid_choice')}{clr.r}")
           write_log("[!] Geçerli bir değer girin (Ayar menu)\n", level="ERROR")
-          hf.cık()
+          return
 
 def ayarlar():
     write_log("[~] 'ayarlar()' fonksiyonu çalıştırıldı", level="FUNC")
     while True:
-        system("cls||clear")
+        clear_screen()
         Vbanner()
         
         set_secim = input(f"""

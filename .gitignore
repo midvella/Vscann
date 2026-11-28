@@ -1,1 +1,5 @@
 config.json
+scann_log.txt
+__pycache__/
+*.py[cod]
+.venv/

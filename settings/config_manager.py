@@ -1,50 +1,81 @@
-import os
+"""Per-user configuration, atomic writes, and graceful read-only operation."""
 import json
+import os
+from pathlib import Path
+import tempfile
+import threading
+import warnings
 
-CONFIG_PATH = "config.json"
+
+def _user_home():
+    if hasattr(os, 'geteuid') and os.geteuid() == 0 and os.environ.get('SUDO_UID'):
+        try:
+            import pwd
+            return Path(pwd.getpwuid(int(os.environ['SUDO_UID'])).pw_dir)
+        except (ImportError, KeyError, ValueError):
+            pass
+    return Path.home()
+
+
+DATA_DIR = Path(os.environ.get('VSCANN_CONFIG_DIR') or _user_home() / '.config' / 'vscann')
+CONFIG_PATH = DATA_DIR / 'config.json'
+_lock = threading.RLock()
+_memory = {}
+_warned = False
+
 
 def get_real_user():
-    sudo_uid = os.environ.get('SUDO_UID')
-    sudo_gid = os.environ.get('SUDO_GID')
-    return sudo_uid, sudo_gid
+    return os.environ.get('SUDO_UID'), os.environ.get('SUDO_GID')
+
 
 def enforce_ownership(filepath):
-    """Eger program root olarak (sudo ile) calistirildiysa ve bu dosya yaratiliyorsa, asil kullaniciya devret."""
-    sudo_uid, sudo_gid = get_real_user()
-    if sudo_uid and sudo_gid:
+    uid, gid = get_real_user()
+    if uid and gid and hasattr(os, 'chown'):
         try:
-            os.chown(filepath, int(sudo_uid), int(sudo_gid))
-        except:
+            os.chown(filepath, int(uid), int(gid))
+        except (OSError, ValueError):
             pass
 
-def test_permissions():
-    """W_OK testi yapar. Yazma izni yoksa uyarir ve gecer."""
-    paths_to_check = ['config.json', 'scann_log.txt']
-    
-    for path in paths_to_check:
-        if os.path.exists(path) and not os.access(path, os.W_OK):
-            print(f"\n\033[31m[!] UYARI: '{path}' dosyasina yazma erisimi reddedildi (Muhtemelen Root tarafindan olusturulmus).\033[0m")
 
 def load():
-    """Config dosyasini doner, eger yoksa bos bir dict doner."""
-    if not os.path.exists(CONFIG_PATH):
-        # Eger dosya yoksa ve write izni olan bise lazimsa, save({}).
-        pass
-    else:
-        with open(CONFIG_PATH, "r") as f:
-            try:
-                return json.load(f)
-            except Exception:
-                pass
-    return {}
+    with _lock:
+        try:
+            with open(CONFIG_PATH, encoding='utf-8') as stream:
+                data = json.load(stream)
+            if not isinstance(data, dict):
+                data = {}
+        except (OSError, ValueError):
+            data = {}
+        return {**data, **_memory}
 
-def save(new_data: dict):
-    """Config e yeni data yazar."""
-    current = load()
-    current.update(new_data)
-    try:
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(current, f, indent=4)
-        enforce_ownership(CONFIG_PATH) # Sahipligi devret
-    except PermissionError:
-        pass
+
+def save(new_data):
+    global _warned
+    with _lock:
+        data = load()
+        data.update(new_data)
+        temporary = None
+        try:
+            parent = Path(CONFIG_PATH).parent
+            parent.mkdir(parents=True, exist_ok=True)
+            enforce_ownership(parent)
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=parent, delete=False) as stream:
+                temporary = stream.name
+                json.dump(data, stream, ensure_ascii=False, indent=4)
+            enforce_ownership(temporary)
+            os.replace(temporary, CONFIG_PATH)
+            _memory.clear()
+            return True
+        except OSError as exc:
+            _memory.update(new_data)
+            if not _warned:
+                warnings.warn(f'Configuration is session-only: {exc}')
+                _warned = True
+            return False
+        finally:
+            if temporary and os.path.exists(temporary):
+                os.unlink(temporary)
+
+
+def test_permissions():
+    return os.access(Path(CONFIG_PATH).parent, os.W_OK)

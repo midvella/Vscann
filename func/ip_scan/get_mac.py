@@ -354,5 +354,4 @@ def get_mac_info_str(mac_adresi):
     vendor = mac_to_vendor(mac_adresi)
     return f"{mac_adresi} ({vendor})"
 
-# Modül yüklendiğinde ilk MAC adresini al
-iface, mac = get_mac_addr()
+iface, mac = None, None

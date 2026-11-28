@@ -1,3 +1,4 @@
+from func.runtime import clear_screen
 import json,os,sys
 from datetime import datetime
 from os import system
@@ -9,15 +10,17 @@ DEFAULT_LOG_LEVELS = {
     "ERROR": False,
     "RESULT": False
 }
-LOG_FILE = "scann_log.txt"
+from settings.config_manager import DATA_DIR
+LOG_FILE = DATA_DIR / "scann_log.txt"
 
 def load_config():
     """Config dosyasını yükle, yoksa varsayılanla oluştur."""
     from settings import config_manager as cm
     data = cm.load()
-    if "log_levels" not in data:
-        data["log_levels"] = DEFAULT_LOG_LEVELS
-        cm.save(data)
+    levels = data.get('log_levels', {})
+    if not isinstance(levels, dict):
+        levels = {}
+    data['log_levels'] = {key: levels.get(key) is True for key in DEFAULT_LOG_LEVELS}
     return data
     
 def save_config(new_data: dict):
@@ -43,7 +46,7 @@ def loginfo_menu():
     from settings.set_lang import get_string
     from settings import set_themes as clr
     while True:
-        system("cls||clear")
+        clear_screen()
         levels = get_log_levels()
         
         def get_status_text(val):
@@ -98,7 +101,11 @@ def write_log(message: str, level: str = "EXEC"):
     time_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     line = f"[{time_now}] [{level}] - {message}\n"
     try:
+        from settings.config_manager import enforce_ownership
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        enforce_ownership(LOG_FILE.parent)
         with open(LOG_FILE, "a", encoding="utf-8") as f:
             f.write(line)
+        enforce_ownership(LOG_FILE)
     except Exception:
         pass

@@ -1,10 +1,11 @@
+from func.runtime import clear_screen
 import json, os
 from settings.set_loging import write_log
 from os import system
 
 CONFIG_PATH = "config.json"
 DEFAULT_SCAN_OPTS = {
-    "threads": 300,
+    "threads": 32,
     "verbose": False,
     "os_discovery": False
 }
@@ -13,15 +14,11 @@ def load_config():
     from settings import config_manager as cm
     data = cm.load()
     
-    # Check if scan_opts exists, if not, add defaults
-    updated = False
-    for key, value in DEFAULT_SCAN_OPTS.items():
-        if key not in data:
-            data[key] = value
-            updated = True
-    
-    if updated:
-        cm.save(data)
+    for key, default in DEFAULT_SCAN_OPTS.items():
+        value = data.get(key)
+        valid = (type(value) is int and 1 <= value <= 1000) if key == 'threads' else type(value) is bool
+        if not valid:
+            data[key] = default
     return data
 
 def save_config(new_data: dict):
@@ -33,13 +30,20 @@ def get_scan_opts():
     return {k: config.get(k, DEFAULT_SCAN_OPTS[k]) for k in DEFAULT_SCAN_OPTS}
 
 def set_scan_opt(key, value):
+    if key not in DEFAULT_SCAN_OPTS:
+        raise ValueError('Unknown scan setting')
+    if key == 'threads':
+        from func.runtime import validate_scan
+        validate_scan(1, value)
+    elif type(value) is not bool:
+        raise ValueError('Expected boolean')
     save_config({key: value})
 
 def scan_settings_menu():
     from settings.set_lang import get_string
     from settings import set_themes as clr
     while True:
-        system("cls||clear")
+        clear_screen()
         opts = get_scan_opts()
         
         def get_bool_text(val):

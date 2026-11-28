@@ -86,6 +86,17 @@ Vscann now supports granular logging to help you monitor performance and debug i
 - **ERROR**: Logs exceptions and critical failures.
 - **RESULT**: Records the final outcomes of scans.
 
+### Ayarlar ve IP bilgisi
+
+Ayarlar ve etkin günlükler varsayılan olarak `~/.config/vscann` dizinine
+yazılır. `VSCANN_CONFIG_DIR` ile başka bir dizin seçebilirsiniz.
+
+Ana menüde **IPinfo** seçeneği IP bilgisini gösterir.
+`python3 Vscann.py --ipinfo 127.0.0.1` yerel adres sınıflandırmasını gösterir.
+Herkese açık adres sorguları IPinfo'ya HTTPS üzerinden gider. İsterseniz
+`IPINFO_TOKEN` ortam değişkeninde bir erişim anahtarı belirtebilirsiniz.
+`--json` seçeneği sonucu bir dosyaya da yazar.
+
 ### Progress Tracking
 During long scans, you don't have to wait in the dark. Pressing any key will display the current completion percentage in real-time.
 

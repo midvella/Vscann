@@ -1,10 +1,10 @@
+from func.runtime import clear_screen
 # Permissions checking during boot disabled to prevent permission denied loops when root owns it
 
 from settings import set_themes as clr
 from settings.set_loging import write_log
 write_log("[&] 'Vscann.py' dosyası çalıştırıldı", level="EXEC")
 
-from os import system
 import sys,subprocess,help,os
 from datetime import datetime
 from func.helper_func import Vbanner
@@ -24,7 +24,7 @@ from func.deauth import deauth_menu as dm
 
 def main_menu():
      write_log("[~] 'main_menu()' fonksiyonu çalıştırıldı", level="FUNC")
-     system("cls||clear")
+     clear_screen()
      Vbanner()
      try:
           print(f"""
@@ -37,6 +37,7 @@ def main_menu():
 {clr.am4}[3] {get_string('deauth_attack')}
 {clr.am3}[4] {get_string('settings')}
 {clr.am2}[5] {get_string('help')}
+{clr.am2}[6] IPinfo
 {clr.am}------------------------------------------------------
 {clr.am2}[0] {get_string('exit')}
 """)
@@ -54,19 +55,24 @@ def main_menu():
                set_opt.ayarlar()
           elif secim == "5":
                help.yardım()
+          elif secim == "6":
+               from func.ipinfo import menu
+               menu()
           else:
                print(f"{clr.k}[!] {get_string('invalid_choice')}{clr.r}")
                write_log("[!] Geçerli bir değer girin (Ana menu)", level="ERROR")
-               hf.cık()
+               return "main"
 
      except KeyboardInterrupt:
           print(f"\n{clr.k}[!] {get_string('process_terminated')}{clr.r}")
           write_log("[!] İşlem sonlandırıldı", level="ERROR")
           hf.cık()
+     except EOFError:
+          raise
      except Exception as e:
           print(f"{clr.k}[!] {get_string('error')}: {e}{clr.r}")
           write_log(f"[!] Hata: {e} (Ana menu)", level="ERROR")
-          hf.cık()
+          return "main"
 
 import argparse
 
@@ -86,7 +92,7 @@ def main():
     group_port.add_argument("-r", "--range", help="Port range (e.g., 20-80) [Legacy]")
     group_port.add_argument("--ports", help="Selected ports (e.g., 22,80,443) [Legacy]")
     group_port.add_argument("--standard", action="store_true", help="Scan standard ports (1-1024)")
-    group_port.add_argument("--all", action="store_true", help="Scan all ports (0-65535)")
+    group_port.add_argument("--all", action="store_true", help="Scan all ports (1-65535)")
     
     # Advanced Scan Group
     group_adv = parser.add_argument_group('Advanced Scan')
@@ -109,11 +115,41 @@ def main():
     group_cfg.add_argument("--json", help="Save output to JSON file")
     group_cfg.add_argument("--verbose", action="store_true", help="Show all port results (open/closed/filtered)")
 
+    parser.add_argument('--ipinfo', nargs='?', const='', metavar='IP', help='IPinfo lookup (empty: public IP); root not required')
     args = parser.parse_args()
+    from func.runtime import validate_scan, parse_ports
+    try:
+        validate_scan(args.timeout, args.threads if args.threads is not None else 32)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if sum(bool(v) for v in (args.udp, args.syn, args.stealth)) > 1:
+        parser.error('Choose only one scan technique.')
+    if sum(v is not None for v in (args.port, args.range, args.ports)) + args.standard + args.all > 1:
+        parser.error('Choose only one port selection option.')
+    if sum(v is not None for v in (args.pos_target, args.target, args.network)) > 1:
+        parser.error('Choose only one target.')
+    if args.theme and args.theme not in [str(n) for n in range(1, 21)]:
+        parser.error('Theme must be in 1-20.')
+    if args.log and args.log.lower() not in ('all', 'none') and any(v.strip().upper() not in ('FUNC', 'EXEC', 'ERROR', 'RESULT') for v in args.log.split(',')):
+        parser.error('Unknown log level.')
+    if args.ipinfo is not None:
+        from func.ipinfo import lookup
+        from func.output_handler import save_json_output
+        import json
+        try:
+            data = lookup(args.ipinfo or args.pos_target or args.target, timeout=10)
+        except ValueError as exc:
+            parser.error(str(exc))
+        output = json.dumps(data, indent=2, ensure_ascii=False)
+        print(output)
+        if args.json and not save_json_output(args.json, output):
+            raise SystemExit(1)
+        return
+
 
     # Eğer herhangi bir argüman girilmişse CLI modunda çalış
     if len(sys.argv) > 1:
-        system("cls||clear")
+        clear_screen()
         
         # Settings
         setting_used = False
@@ -155,33 +191,10 @@ def main():
                 sys.exit()
             
             # Port Resolution
-            ports = []
-            if args.port:
-                if "-" in args.port:
-                    try:
-                        s, e = map(int, args.port.split("-"))
-                        ports = list(range(s, e + 1))
-                    except: pass
-                elif "," in args.port:
-                    try: ports = [int(p.strip()) for p in args.port.split(",")]
-                    except: pass
-                else:
-                    try: ports = [int(args.port)]
-                    except: pass
-            elif args.range:
-                try:
-                    s, e = map(int, args.range.split("-"))
-                    ports = list(range(s, e + 1))
-                except: pass
-            elif args.ports:
-                try: ports = [int(p.strip()) for p in args.ports.split(",")]
-                except: pass
-            elif args.standard:
-                ports = list(range(1, 1025))
-            elif args.all:
-                ports = list(range(0, 65536))
-            else:
-                ports = list(range(1, 1025)) # Default
+            try:
+                ports = parse_ports(args.port or args.range or args.ports or ('1-65535' if args.all else '1-1024'))
+            except ValueError as exc:
+                parser.error(str(exc))
 
             # Scanner Function Selection
             from func.port_scan import scapy_scanners as ss
@@ -261,4 +274,8 @@ def main():
     hf.cık()
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nStopped.")
+        raise SystemExit(130)
