@@ -1,15 +1,15 @@
 from settings.set_loging import write_log
 write_log("[&] 'thread_tarama.py' dosyası çalıştırıldı", level="EXEC")
 
-import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from func.port_scan import port_taraması as p_tsı
 from settings import set_themes as clr
 from settings.set_lang import get_string
 from func import helper_func as hf
 
-# Thread-safe lock for acık_port listesi
-port_lock = threading.Lock()
+def acık_portlar(results):
+    """Açık (veya open|filtered) portları (port, süre) olarak sıralı döndürür"""
+    return sorted((r["port"], r["time"]) for r in results if "open" in r["status"])
 
 def localhost_mu(ip):
     """IP'nin localhost olup olmadığını kontrol eder"""

@@ -55,6 +55,28 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(result.stderr, '')
         self.assertIn('usage:', result.stdout)
 
+    def test_menu_scans_report_ports_from_any_scanner(self):
+        from func.port_scan import all_ports, port_range, secili_port, standart
+
+        def scanner(ip, port, timeout):
+            status = {22: 'open', 80: 'open|filtered', 81: 'filtered'}.get(port, 'closed')
+            return {'port': port, 'status': status, 'time': '0.1'}
+
+        scans = (
+            (port_range, lambda **kw: port_range.port_range('192.0.2.1', 20, 90, **kw)),
+            (secili_port, lambda **kw: secili_port.secili_port('192.0.2.1', [81, 80, 23, 22], **kw)),
+            (standart, lambda **kw: standart.standart('192.0.2.1', **kw)),
+            (all_ports, lambda **kw: all_ports.tum_portlar('192.0.2.1', **kw)),
+        )
+        for module, scan in scans:
+            with self.subTest(module=module.__name__), patch.object(
+                module.ping, 'ping_kontrol'
+            ), patch.object(module.st, 'servis_tespit') as detect, patch.object(
+                module.st, 'sonuc_yazdir'
+            ), patch('sys.stdin', io.StringIO('')), patch('sys.stdout', io.StringIO()):
+                scan(scanner_func=scanner, max_workers=4)
+                self.assertEqual([call.args[1] for call in detect.call_args_list], [22, 80])
+
     def test_non_tty(self):
         with tempfile.TemporaryDirectory() as folder:
             data_dir = Path(folder)
