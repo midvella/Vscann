@@ -10,6 +10,7 @@ from func.port_scan import standart,all_ports
 from settings import set_themes as clr
 from settings.set_lang import get_string
 from func import helper_func as hf
+from func.runtime import validate_scan
 
 from settings import set_scan_opt as scan_opt
 # Load persistent defaults
@@ -85,8 +86,10 @@ def scan_ayarlari():
             except: print(f"{clr.k}[!] {get_string('invalid_number')}{clr.r}"); time.sleep(1)
         elif secim == "3":
             try:
-                val = input(f"{clr.am3}[$] Timeout (ms): {clr.r}").strip()
-                GLOBAL_SCAN_CONFIG["timeout"] = float(val) if val else 0.5
+                val = input(f"{clr.am3}[$] Timeout (s): {clr.r}").strip()
+                new_val = float(val) if val else 0.5
+                validate_scan(new_val, GLOBAL_SCAN_CONFIG["threads"])
+                GLOBAL_SCAN_CONFIG["timeout"] = new_val
             except: print(f"{clr.k}[!] {get_string('invalid_number')}{clr.r}"); time.sleep(1)
         elif secim == "4":
             new_val = not GLOBAL_SCAN_CONFIG["os_discovery"]
