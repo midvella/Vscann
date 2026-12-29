@@ -40,6 +40,19 @@ class RegressionTests(unittest.TestCase):
             with self.subTest(timeout=timeout, workers=workers), self.assertRaises(ValueError):
                 validate_scan(timeout, workers)
 
+    def test_syn_scan_reports_icmp_unreachable_as_filtered(self):
+        from func.port_scan import scapy_scanners
+
+        scapy = MagicMock()
+        reply = scapy.sr1.return_value
+        reply.haslayer.side_effect = lambda layer: layer is scapy.ICMP
+        reply.getlayer.return_value = MagicMock(type=3, code=13)
+        with patch.dict(sys.modules, {'scapy': MagicMock(all=scapy), 'scapy.all': scapy}), patch.object(
+            scapy_scanners, 'is_root', return_value=True
+        ):
+            result = scapy_scanners.syn_scan('192.0.2.1', 22)
+        self.assertEqual((result['port'], result['status']), (22, 'filtered'))
+
     def test_help_without_terminal(self):
         with tempfile.TemporaryDirectory() as folder:
             result = subprocess.run(
