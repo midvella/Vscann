@@ -65,6 +65,20 @@ class RegressionTests(unittest.TestCase):
 
                 self.assertIsNone(helper_func.get_key())
 
+    def test_menu_timeout_is_in_seconds_and_validated(self):
+        from func.port_scan import pscan_menu
+
+        config = {**pscan_menu.GLOBAL_SCAN_CONFIG, 'timeout': 0.5}
+        for value, expected in (('2', 2.0), ('-1', 0.5), ('nan', 0.5), ('abc', 0.5), ('', 0.5)):
+            with self.subTest(value=value), patch.object(
+                pscan_menu, 'GLOBAL_SCAN_CONFIG', dict(config)
+            ), patch.object(pscan_menu, 'system'), patch.object(pscan_menu.time, 'sleep'), patch(
+                'builtins.input', side_effect=['3', value, '0']
+            ) as prompt, patch('sys.stdout', io.StringIO()):
+                pscan_menu.scan_ayarlari()
+                self.assertEqual(pscan_menu.GLOBAL_SCAN_CONFIG['timeout'], expected)
+                self.assertIn('Timeout (s)', prompt.call_args_list[1].args[0])
+
     def test_config_corruption(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'config.json'
