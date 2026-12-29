@@ -1,10 +1,6 @@
 import errno
 import socket
-import threading
 import time
-
-acık_port = []
-port_lock = threading.Lock()
 
 
 def port_taraması(ip, port, timeout=0.5):
@@ -28,7 +24,4 @@ def port_taraması(ip, port, timeout=0.5):
     except OSError as exc:
         result['reason'] = str(exc)
     result['time'] = f'{time.monotonic() - started:.6f}'
-    if result['status'] == 'open':
-        with port_lock:
-            acık_port.append((port, result['time']))
     return result

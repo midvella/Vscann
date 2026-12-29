@@ -10,7 +10,6 @@ from func.port_scan import servis_tespit as st
 from settings import set_themes as clr
 from settings.set_lang import get_string
 
-acık_port=p_tsı.acık_port
 port_list=[]
 
 def port_range(hedef_ip=None, baslangıc_port=None, bitis_port=None, timeout=0.5, max_workers=None, scanner_func=None, os_discovery=False, verbose=False):
@@ -58,9 +57,6 @@ def port_range(hedef_ip=None, baslangıc_port=None, bitis_port=None, timeout=0.5
             from func.port_scan import os_discovery as osd
             osd.print_os_info(hedef_ip)
 
-        # Clear global list
-        p_tsı.acık_port.clear()
-        
         tsure = dt.now()
         results = t_tara.thread_port_tarama(hedef_ip, port_listesi, timeout=timeout, max_workers=max_workers, scanner_func=scanner_func or p_tsı.port_taraması)
         tson_sure = dt.now() - tsure
@@ -71,7 +67,7 @@ def port_range(hedef_ip=None, baslangıc_port=None, bitis_port=None, timeout=0.5
             for r in results:
                 oh.print_verbose_result(r)
 
-        acık_liste = sorted(p_tsı.acık_port, key=lambda x: x[0])
+        acık_liste = t_tara.acık_portlar(results)
         
         print(f"\n\t{clr.y}$$--------------{get_string('scan_completed')}--------------$${clr.r}") 
         write_log(f"[#] $$--------------{get_string('scan_completed')}--------------$$", level="RESULT")
