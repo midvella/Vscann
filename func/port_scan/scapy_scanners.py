@@ -12,7 +12,7 @@ def is_root():
 def syn_scan(ip, port, timeout=1.0):
     """TCP SYN Scan (Half-open)"""
     try:
-        from scapy.all import IP, TCP, sr1
+        from scapy.all import IP, TCP, sr1, ICMP
     except ImportError:
         from settings import set_themes as clr
         from settings.set_lang import get_string
